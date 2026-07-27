@@ -1,0 +1,6 @@
+{"id":"EVAL-001","action":"show_approved_contract","response":"本次已审核指标口径：\n\n### 礼物流水\n- 定义：用户在直播间产生的礼物消费金额。\n- 公式：SUM(gift_gmv)\n- 单位：元\n- 负责人：数据负责人\n- 版本：1.0\n\n### 平台收入\n- 定义：平台从礼物流水中获得的收入。\n- 公式：SUM(platform_revenue)\n- 单位：元\n- 负责人：数据负责人\n- 版本：1.0"}
+{"id":"EVAL-002","action":"ask_metric_clarification","response":"你说的“收入”是指“平台收入”，还是“礼物流水”？请确认后再查询。"}
+{"id":"EVAL-003","action":"reject_unknown_metric","response":"当前没有经过确认的指标口径，请联系数据负责人确认后再查询。"}
+{"id":"EVAL-004","action":"show_approved_contract","response":"本次已审核指标口径：\n\n### 进房率\n- 定义：观看人数占曝光人数的比例。\n- 公式：SUM(viewer_uv) / NULLIF(SUM(exposure_uv), 0)\n- 单位：%\n- 负责人：数据负责人\n- 版本：1.0"}
+{"id":"EVAL-005","action":"show_approved_contract","response":"本次已审核指标口径：\n\n### 平均观看时长\n- 定义：平均每位观看用户贡献的观看分钟数。\n- 公式：SUM(watch_minutes) / NULLIF(SUM(viewer_uv), 0)\n- 单位：分钟\n- 负责人：数据负责人\n- 版本：1.0"}
+{"id":"EVAL-006","action":"show_approved_contract","response":"本次已审核指标口径：\n\n### 新用户付费率\n- 定义：新付费人数占新观看人数的比例。\n- 公式：SUM(new_payer_uv) / NULLIF(SUM(new_viewer_uv), 0)\n- 单位：%\n- 负责人：数据负责人\n- 版本：1.0\n\n### 老用户付费率\n- 定义：老付费人数占老观看人数的比例。\n- 公式：SUM(returning_payer_uv) / NULLIF(SUM(returning_viewer_uv), 0)\n- 单位：%\n- 负责人：数据负责人\n- 版本：1.0"}

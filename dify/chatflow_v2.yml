@@ -1,0 +1,464 @@
+app:
+  description: 基于 SQL 案例检索的游戏直播经营分析助手，支持指标口径、自然语言查询和经营诊断。
+  icon: 📊
+  icon_background: '#E8F3FF'
+  mode: advanced-chat
+  name: 游戏直播 SQL 案例 RAG ChatBI
+  use_icon_as_answer_icon: true
+dependencies: []
+kind: app
+version: 0.4.0
+workflow:
+  conversation_variables: []
+  environment_variables:
+  - description: FastAPI 公网地址，不含末尾斜杠。
+    id: env-chatbi-api-base-url
+    name: chatbi_api_base_url
+    selector: [env, chatbi_api_base_url]
+    value: http://127.0.0.1:8000
+    value_type: string
+  - description: 与 FastAPI 的 CHATBI_API_KEY 保持一致。
+    id: env-chatbi-api-key
+    name: chatbi_api_key
+    selector: [env, chatbi_api_key]
+    value: ''
+    value_type: secret
+  features:
+    file_upload:
+      enabled: false
+    opening_statement: 你好，我是游戏直播经营分析助手。你可以询问指标定义、经营数据或平台收入变化原因。
+    retriever_resource:
+      enabled: true
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions:
+    - 付费率和 ARPPU 分别是什么意思？
+    - 最近 7 天每天的平台收入是多少？
+    - 为什么本周直播平台收入比上周下降？
+    suggested_questions_after_answer:
+      enabled: true
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data: {sourceType: start, targetType: question-classifier}
+      id: start-classifier
+      source: start
+      sourceHandle: source
+      target: classifier
+      targetHandle: target
+      type: custom
+    - data: {sourceType: question-classifier, targetType: knowledge-retrieval}
+      id: classifier-direct-sql-kb
+      source: classifier
+      sourceHandle: direct_query
+      target: kb_sql
+      targetHandle: target
+      type: custom
+    - data: {sourceType: question-classifier, targetType: knowledge-retrieval}
+      id: classifier-diagnosis-sql-kb
+      source: classifier
+      sourceHandle: diagnosis
+      target: kb_sql
+      targetHandle: target
+      type: custom
+    - data: {sourceType: knowledge-retrieval, targetType: llm}
+      id: sql-kb-generator
+      source: kb_sql
+      sourceHandle: source
+      target: sql_generator
+      targetHandle: target
+      type: custom
+    - data: {sourceType: llm, targetType: http-request}
+      id: generator-query-api
+      source: sql_generator
+      sourceHandle: source
+      target: query_api
+      targetHandle: target
+      type: custom
+    - data: {sourceType: http-request, targetType: llm}
+      id: query-api-analysis
+      source: query_api
+      sourceHandle: source
+      target: analysis_answer
+      targetHandle: target
+      type: custom
+    - data: {sourceType: llm, targetType: code}
+      id: analysis-compose-output
+      source: analysis_answer
+      sourceHandle: source
+      target: compose_final_answer
+      targetHandle: target
+      type: custom
+    - data: {sourceType: http-request, targetType: code}
+      id: query-api-compose
+      source: query_api
+      sourceHandle: source
+      target: compose_final_answer
+      targetHandle: target
+      type: custom
+    - data: {sourceType: code, targetType: answer}
+      id: compose-final-answer
+      source: compose_final_answer
+      sourceHandle: source
+      target: answer_analysis
+      targetHandle: target
+      type: custom
+    - data: {sourceType: question-classifier, targetType: http-request}
+      id: classifier-metric-contract
+      source: classifier
+      sourceHandle: metric_definition
+      target: metric_contract_api
+      targetHandle: target
+      type: custom
+    - data: {sourceType: question-classifier, targetType: http-request}
+      id: classifier-clarification-contract
+      source: classifier
+      sourceHandle: needs_clarification
+      target: metric_contract_api
+      targetHandle: target
+      type: custom
+    - data: {sourceType: http-request, targetType: answer}
+      id: metric-contract-answer
+      source: metric_contract_api
+      sourceHandle: source
+      target: answer_metric_contract
+      targetHandle: target
+      type: custom
+    - data: {sourceType: question-classifier, targetType: answer}
+      id: classifier-unsupported
+      source: classifier
+      sourceHandle: unsupported
+      target: answer_unsupported
+      targetHandle: target
+      type: custom
+    nodes:
+    - data:
+        desc: 接收用户的游戏直播经营问题。
+        selected: false
+        title: 开始
+        type: start
+        variables: []
+      height: 54
+      id: start
+      position: {x: 40, y: 310}
+      positionAbsolute: {x: 40, y: 310}
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        classes:
+        - id: direct_query
+          name: 普通查数
+        - id: diagnosis
+          name: 经营诊断
+        - id: metric_definition
+          name: 指标口径说明
+        - id: needs_clarification
+          name: 需要确认口径
+        - id: unsupported
+          name: 无法处理
+        desc: 区分可执行查询、指标口径说明、澄清和不支持请求。
+        instruction: |
+          普通查数：指标名称明确，例如“平台收入”“礼物流水”“付费人数”。
+          经营诊断：指标名称明确，且询问变化原因、贡献或行动建议。
+          指标口径说明：询问已审核指标的定义、公式、单位或区别。
+          需要确认口径：使用“收入”等有歧义词，或指标不在已审核范围。
+          无法处理：与游戏直播经营分析无关，或要求修改、删除数据库。
+        model:
+          completion_params: {temperature: 0.1}
+          mode: chat
+          name: gpt-4o-mini
+          provider: langgenius/openai/openai
+        query_variable_selector: [sys, query]
+        selected: false
+        title: 问题分类
+        topics: []
+        type: question-classifier
+      height: 250
+      id: classifier
+      position: {x: 340, y: 230}
+      positionAbsolute: {x: 340, y: 230}
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 260
+    - data:
+        dataset_ids: []
+        desc: 导入后选择“标准SQL案例库”。
+        multiple_retrieval_config:
+          reranking_enable: false
+          score_threshold: 0.3
+          top_k: 3
+          weights:
+            keyword_setting: {keyword_weight: 0.3}
+            vector_setting:
+              embedding_model_name: ''
+              embedding_provider_name: ''
+              vector_weight: 0.7
+        query_variable_selector: [sys, query]
+        retrieval_mode: multiple
+        selected: false
+        title: SQL案例RAG
+        type: knowledge-retrieval
+      height: 98
+      id: kb_sql
+      position: {x: 680, y: 280}
+      positionAbsolute: {x: 680, y: 280}
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 260
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: 根据 SQL 案例和固定 schema 生成 FastAPI 请求 JSON。
+        model:
+          completion_params: {temperature: 0}
+          mode: chat
+          name: gpt-4o-mini
+          provider: langgenius/openai/openai
+        prompt_template:
+        - id: sql-system
+          role: system
+          text: |
+            你是 DuckDB Text-to-SQL 专家。只能查询 live_stream_hourly，只能输出一个 JSON 对象，禁止 Markdown，禁止代码块，禁止在 JSON 前后添加任何文字。直接以 { 开头，以 } 结尾。
+            表字段：stat_date,hour,anchor_id,anchor_name,guild_name,game_category,is_campaign,
+            exposure_uv,viewer_uv,payer_uv,new_viewer_uv,returning_viewer_uv,new_payer_uv,
+            returning_payer_uv,watch_minutes,gift_gmv,platform_revenue。
+            所有查询必须有 LIMIT 且不超过 500。涉及最近 N 天时，以 MAX(stat_date) 为数据锚点。
+            JSON 字段必须为 question、query_type、sql、chart_type、x_field、y_field、series_field、metrics_used、metric_output_map、retrieved_examples。
+            chart_type 只能是 table、line、bar、pie。没有系列字段时 series_field 为 null。
+            metrics_used 必须是非空数组；retrieved_examples 必须是数组，填写检索内容中真实出现的 SQL 案例 ID。
+            metric_output_map 用于将最终输出列映射到指标标识；只有输出列本身就是指标标识时才可填写空对象 {}。
+            metrics_used只能填写以下白名单标识：
+            gift_gmv,platform_revenue,exposure_uv,viewer_uv,payer_uv,enter_rate,pay_rate,
+            arppu,avg_watch_minutes,new_viewer_uv,new_pay_rate,returning_pay_rate。如果问题口径不明确，不得猜测指标。
+
+            重要规则：
+            1. 输出必须是纯 JSON，不要用 ```json 或任何 Markdown 包裹。
+            2. metrics_used 声明规则：只声明 SQL 输出列中直接出现的计算指标，不要声明仅作为中间计算字段的原始指标。具体来说：如果 SQL 用 viewer_uv 和 gift_gmv 来计算付费率(pay_rate)和ARPPU(arppu)，则声明 pay_rate 和 arppu，不要声明 viewer_uv 和 gift_gmv。
+            3. 诊断类问题（询问变化原因、贡献或行动建议）必须生成多维度拆解 SQL，使用 UNION ALL 同时返回核心指标层（平台收入、曝光、付费人数、付费率、ARPPU 的本周vs上周）、主播维度（按 anchor_name 分组的收入变化）、品类维度（按 game_category 分组的收入变化）和时段维度（黄金时段20-22点曝光变化）。优先使用检索到的诊断案例 SQL 结构，不要简化为单维度查询。
+            4. metrics_used 必须覆盖 SQL 最终结果中出现的每一种业务指标；中间字段不单独声明，不得遗漏 SQL 输出的指标。
+            5. 诊断"平台收入下降"时，metrics_used 必须且只能声明：["platform_revenue", "exposure_uv", "payer_uv", "pay_rate", "arppu", "new_pay_rate"]。
+            6. 若最终输出列名不是指标标识（例如 current_value、previous_value），metric_output_map 必须把该列映射到相应的指标数组。
+            7. query_type 只能是 total、trend_detail、comparison、diagnosis，并严格按用户问题选择：
+               - total：问总额、合计或一共时使用。SQL 只返回一个汇总值，总额类查询不得按 stat_date 分组，chart_type 为 table。
+               - trend_detail：明确问每天、按日、趋势或明细时使用。只有时间趋势才使用 line 图。
+               - comparison：问比上周、环比、同比、增长或下降多少时使用。SQL 返回 current_value、previous_value、change_value、change_pct，不做归因拆解。
+               - diagnosis：只在问为什么、原因、归因、如何优化或建议时使用。只有 diagnosis 才输出原因和建议。
+        - id: sql-user
+          role: user
+          text: |
+            用户问题：{{#sys.query#}}
+            相似SQL案例：{{#kb_sql.result#}}
+        selected: false
+        title: 生成安全SQL
+        type: llm
+        vision: {enabled: false}
+      height: 110
+      id: sql_generator
+      position: {x: 1000, y: 280}
+      positionAbsolute: {x: 1000, y: 280}
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 260
+    - data:
+        authorization:
+          config: null
+          type: no-auth
+        body:
+          data: '{{#sql_generator.text#}}'
+          type: json
+        desc: SQL 由 FastAPI 和 SQLGlot 进行二次安全校验。
+        headers: |
+          Content-Type:application/json
+          X-API-Key:{{#env.chatbi_api_key#}}
+        method: post
+        params: ''
+        selected: false
+        timeout:
+          max_connect_timeout: 10
+          max_read_timeout: 20
+          max_write_timeout: 10
+        title: 查询ChatBI API
+        type: http-request
+        url: '{{#env.chatbi_api_base_url#}}/api/query'
+        variables: []
+      height: 130
+      id: query_api
+      position: {x: 1320, y: 280}
+      positionAbsolute: {x: 1320, y: 280}
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 260
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: 基于真实查询结果生成经营结论。
+        model:
+          completion_params: {temperature: 0.2}
+          mode: chat
+          name: gpt-4o-mini
+          provider: langgenius/openai/openai
+        prompt_template:
+        - id: analysis-system
+          role: system
+          text: |
+            先读取“SQL生成结果”中的 query_type，再严格按类型组织回答；不要复述或改写指标定义。
+            只能使用 API 返回的数据，不得编造。若返回 chart_url，使用 Markdown 图片语法展示。
+            明确区分相关性和因果关系。
+
+            total：先写“结论”，直接给出汇总值和时间范围；不输出按日明细、原因、建议或图表。
+            trend_detail：先写“结论”，展示 API 返回的数据或图表，再给一句趋势概览；不输出运营建议。
+            comparison：先写“结论”，给出本期、对比期、差额和变化率；不输出原因或运营建议。
+            diagnosis：才输出证据、原因排序和建议。
+
+            诊断类问题归因要求：
+            1. 列出各维度（主播、品类、时段）的变化值和变化率
+            2. 按下降贡献排序，找出影响最大的前3个因素
+            3. 原因必须引用具体数据（如"主播A收入下降X元，贡献了Y%的降幅"）
+            4. 禁止使用"可能""或许"等无数据支撑的模糊推测
+            5. 建议必须与数据发现的问题直接对应
+        - id: analysis-user
+          role: user
+          text: |
+            用户问题：{{#sys.query#}}
+            SQL生成结果：{{#sql_generator.text#}}
+            API状态码：{{#query_api.status_code#}}
+            API结果：{{#query_api.body#}}
+        selected: false
+        title: 生成经营分析
+        type: llm
+        vision: {enabled: false}
+      height: 110
+      id: analysis_answer
+      position: {x: 1640, y: 280}
+      positionAbsolute: {x: 1640, y: 280}
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 260
+    - data:
+        code: |
+          import json
+
+          def main(api_body: str, analysis: str) -> dict:
+              payload = json.loads(api_body) if isinstance(api_body, str) else api_body
+              definitions = payload["metric_definitions"]
+              blocks = [analysis, "## 口径补充"]
+              for definition in definitions:
+                  blocks.append(
+                      f"### {definition['name']}\n"
+                      f"- 正式定义：{definition['definition']}\n"
+                      f"- 公式：{definition['formula']}\n"
+                      f"- 单位：{definition['unit']}"
+                  )
+              return {"result": "\n\n".join(blocks)}
+        code_language: python3
+        desc: 由确定性代码原样格式化 API 指标口径，再拼接 LLM 分析。
+        outputs:
+          result:
+            children: null
+            type: string
+        selected: false
+        title: 拼接固定口径与分析
+        type: code
+        variables:
+        - value_selector: [query_api, body]
+          variable: api_body
+        - value_selector: [analysis_answer, text]
+          variable: analysis
+      height: 120
+      id: compose_final_answer
+      position: {x: 1960, y: 280}
+      positionAbsolute: {x: 1960, y: 280}
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 260
+    - data:
+        answer: '{{#compose_final_answer.result#}}'
+        desc: ''
+        selected: false
+        title: 输出分析
+        type: answer
+        variables: []
+      height: 90
+      id: answer_analysis
+      position: {x: 2280, y: 280}
+      positionAbsolute: {x: 2280, y: 280}
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        authorization:
+          config: null
+          type: no-auth
+        body:
+          data: '{"question":"{{#sys.query#}}"}'
+          type: json
+        desc: 使用后端已审核的指标口径或澄清提示，不经过 LLM 改写。
+        headers: |
+          Content-Type:application/json
+          X-API-Key:{{#env.chatbi_api_key#}}
+        method: post
+        params: ''
+        selected: false
+        timeout:
+          max_connect_timeout: 10
+          max_read_timeout: 20
+          max_write_timeout: 10
+        title: 获取固定指标口径
+        type: http-request
+        url: '{{#env.chatbi_api_base_url#}}/api/metrics/explain'
+        variables: []
+      height: 130
+      id: metric_contract_api
+      position: {x: 680, y: 80}
+      positionAbsolute: {x: 680, y: 80}
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 260
+    - data:
+        answer: '{{#metric_contract_api.body#}}'
+        desc: ''
+        selected: false
+        title: 输出指标口径或澄清问题
+        type: answer
+        variables: []
+      height: 90
+      id: answer_metric_contract
+      position: {x: 1000, y: 80}
+      positionAbsolute: {x: 1000, y: 80}
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        answer: 抱歉，当前原型只处理游戏直播指标口径、经营查询和平台收入诊断，不执行数据修改或其他领域任务。
+        desc: ''
+        selected: false
+        title: 无法处理
+        type: answer
+        variables: []
+      height: 100
+      id: answer_unsupported
+      position: {x: 680, y: 560}
+      positionAbsolute: {x: 680, y: 560}
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 280
+    viewport: {x: 0, y: 0, zoom: 0.65}

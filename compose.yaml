@@ -1,0 +1,13 @@
+services:
+  chatbi-api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      CHATBI_API_KEY: ${CHATBI_API_KEY:-replace-before-demo}
+      CHATBI_PUBLIC_BASE_URL: ${CHATBI_PUBLIC_BASE_URL:-http://127.0.0.1:8000}
+      CHATBI_MAX_ROWS: 500
+      CHATBI_QUERY_TIMEOUT_SECONDS: 5
+    volumes:
+      - ./data:/app/data
+      - ./charts:/app/charts

@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dify Cloud 导入操作指南 - 游戏直播 SQL 案例 RAG ChatBI</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --border: #2a2e3a;
+    --text: #e4e6eb;
+    --text-dim: #9ca3af;
+    --accent: #5b8def;
+    --accent-dim: #3b6dd6;
+    --green: #22c55e;
+    --orange: #f59e0b;
+    --red: #ef4444;
+    --code-bg: #15171f;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    padding: 0;
+  }
+  .container { max-width: 900px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 {
+    font-size: 1.8em;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, var(--accent), #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle { color: var(--text-dim); font-size: 0.95em; margin-bottom: 32px; }
+  h2 {
+    font-size: 1.3em;
+    margin: 40px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    color: var(--accent);
+  }
+  h3 { font-size: 1.1em; margin: 24px 0 12px; color: var(--text); }
+  p { margin-bottom: 12px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin: 16px 0;
+  }
+  .card-green { border-left: 4px solid var(--green); }
+  .card-orange { border-left: 4px solid var(--orange); }
+  .card-blue { border-left: 4px solid var(--accent); }
+  .card-red { border-left: 4px solid var(--red); }
+  .step {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin: 20px 0;
+  }
+  .step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50%;
+    font-weight: 700;
+    font-size: 0.9em;
+    margin-right: 10px;
+  }
+  .step-title { font-size: 1.15em; font-weight: 600; vertical-align: middle; }
+  .step-body { margin-top: 16px; padding-left: 42px; }
+  .step-body ol { padding-left: 20px; }
+  .step-body li { margin-bottom: 10px; }
+  code {
+    background: var(--code-bg);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: "Cascadia Code", "JetBrains Mono", "Fira Code", monospace;
+    font-size: 0.9em;
+    color: #7dd3fc;
+    word-break: break-all;
+  }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    overflow-x: auto;
+    margin: 12px 0;
+  }
+  pre code {
+    background: none;
+    padding: 0;
+    color: var(--text);
+    font-size: 0.88em;
+  }
+  .copy-box {
+    background: var(--code-bg);
+    border: 1px dashed var(--accent-dim);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 12px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .copy-box code { background: none; padding: 0; font-size: 0.92em; flex: 1; word-break: break-all; }
+  .copy-btn {
+    background: var(--accent-dim);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-size: 0.8em;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .copy-btn:hover { background: var(--accent); }
+  .tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 0.8em;
+    font-weight: 600;
+  }
+  .tag-done { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+  .tag-todo { background: rgba(245,158,11,0.15); color: var(--orange); border: 1px solid rgba(245,158,11,0.3); }
+  .warn { color: var(--orange); font-weight: 600; }
+  .note { color: var(--text-dim); font-size: 0.9em; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+  th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.92em; }
+  th { color: var(--accent); font-weight: 600; }
+  .toc { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px 24px; margin-bottom: 32px; }
+  .toc a { color: var(--accent); text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  .toc ul { list-style: none; padding-left: 0; }
+  .toc li { padding: 4px 0; }
+  .toc li::before { content: "▸ "; color: var(--accent); }
+  .divider { height: 1px; background: var(--border); margin: 32px 0; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>Dify Cloud 导入操作指南</h1>
+<p class="subtitle">游戏直播 SQL 案例 RAG ChatBI · 白话版 · 2026-07-24</p>
+
+<div class="toc">
+  <strong>目录</strong>
+  <ul>
+    <li><a href="#status">当前进度：本地已就绪</a></li>
+    <li><a href="#values">你需要用到的值（复制粘贴用）</a></li>
+    <li><a href="#prereq">前置准备：确认本地服务在跑</a></li>
+    <li><a href="#kb">第一步：创建知识库</a></li>
+    <li><a href="#import">第二步：导入 Chatflow</a></li>
+    <li><a href="#bind">第三步：绑定知识库和模型</a></li>
+    <li><a href="#env">第四步：配置环境变量</a></li>
+    <li><a href="#test">第五步：五条分支冒烟测试</a></li>
+    <li><a href="#troubleshoot">常见问题</a></li>
+  </ul>
+</div>
+
+<!-- ===== 进度 ===== -->
+<h2 id="status">当前进度：本地已就绪</h2>
+
+<div class="card card-green">
+  <p>以下工作已经由 TRAE 在你的电脑上完成，你不需要再做：</p>
+  <table>
+    <tr><th>项目</th><th>状态</th><th>说明</th></tr>
+    <tr><td>FastAPI 服务</td><td><span class="tag tag-done">已启动</span></td><td>运行在 <code>http://127.0.0.1:8000</code>，提供查询和指标口径接口</td></tr>
+    <tr><td>DuckDB 数据库</td><td><span class="tag tag-done">已生成</span></td><td>1008 行小时级游戏直播仿真数据，截止日期 2026-07-20</td></tr>
+    <tr><td>.env 配置文件</td><td><span class="tag tag-done">已创建</span></td><td>含随机生成的 API Key</td></tr>
+    <tr><td>Cloudflare 隧道</td><td><span class="tag tag-done">已启动</span></td><td>临时 HTTPS 地址，让 Dify Cloud 能从公网访问你的本地服务</td></tr>
+    <tr><td>cloudflared 工具</td><td><span class="tag tag-done">已安装</span></td><td>通过 winget 安装，路径 <code>C:\Program Files (x86)\cloudflared\cloudflared.exe</code></td></tr>
+  </table>
+</div>
+
+<div class="card card-orange">
+  <p><span class="warn">注意</span>：隧道地址是临时的。如果你重启了电脑或关闭了隧道进程，地址会变。到时候需要重新启动隧道并更新 Dify 里的环境变量。重启方法见<a href="#troubleshoot">常见问题</a>。</p>
+</div>
+
+<!-- ===== 复制粘贴值 ===== -->
+<h2 id="values">你需要用到的值（复制粘贴用）</h2>
+
+<p>在 Dify Cloud 操作过程中，你会需要以下值。直接复制即可：</p>
+
+<div class="card card-blue">
+  <h3>环境变量值</h3>
+  
+  <p><strong>chatbi_api_base_url</strong>（FastAPI 公网地址，不含末尾斜杠）</p>
+  <div class="copy-box">
+    <code id="val-url">https://&lt;your-public-api-url&gt;</code>
+    <button class="copy-btn" onclick="copyText('val-url')">复制</button>
+  </div>
+  
+  <p><strong>chatbi_api_key</strong>（与本地 .env 中的一致）</p>
+  <div class="copy-box">
+    <code id="val-key">DIFY_API_KEY_REDACTED</code>
+    <button class="copy-btn" onclick="copyText('val-key')">复制</button>
+  </div>
+</div>
+
+<div class="card card-blue">
+  <h3>需要上传的文件</h3>
+  <table>
+    <tr><th>文件</th><th>路径</th><th>用途</th></tr>
+    <tr><td>SQL 案例库</td><td><code>knowledge\sql_examples.md</code></td><td>上传到 Dify 知识库（唯一 RAG 来源）</td></tr>
+    <tr><td>Chatflow 模板</td><td><code>dify\chatflow.yml</code></td><td>导入为 Dify 应用</td></tr>
+  </table>
+  <p class="note">不要上传 <code>knowledge\business_metrics.md</code>！它是内部数据字典，不参与 RAG。</p>
+</div>
+
+<!-- ===== 前置准备 ===== -->
+<h2 id="prereq">前置准备：确认本地服务在跑</h2>
+
+<div class="card">
+  <p>在开始 Dify Cloud 操作前，确认两件事：</p>
+  <ol>
+    <li><strong>FastAPI 在运行</strong>：用浏览器打开 <code>http://127.0.0.1:8000/docs</code>，能看到接口文档页面就说明在跑。</li>
+    <li><strong>隧道在运行</strong>：用浏览器打开 <code>https://&lt;your-public-api-url&gt;/api/health</code>，能看到 <code>status: ok</code> 就说明隧道正常。</li>
+  </ol>
+  <p class="note">如果隧道地址打不开，说明隧道进程已停止。在 PowerShell 中运行 <code>scripts\start_tunnel.ps1</code> 重新启动，然后把新地址更新到本指南和 Dify 环境变量中。</p>
+</div>
+
+<!-- ===== 第一步 ===== -->
+<div class="step" id="kb">
+  <span class="step-num">1</span><span class="step-title">在 Dify Cloud 创建「标准 SQL 案例库」知识库</span>
+  <div class="step-body">
+    <p>知识库是什么？你可以理解成一个"资料柜"。Dify 会在回答问题前，先在这个柜子里找相似的正确 SQL 范例，帮助大模型少走弯路。</p>
+    
+    <h3>1.1 进入知识库页面</h3>
+    <ol>
+      <li>用你的浏览器打开 <a href="https://cloud.dify.ai" target="_blank">https://cloud.dify.ai</a> 并登录。</li>
+      <li>在左侧导航栏点击 <strong>Knowledge</strong>（知识）。</li>
+      <li>点击 <strong>Create</strong>（创建）→ <strong>Create a ready-to-use knowledge base</strong>（创建即用型知识库）。</li>
+    </ol>
+
+    <h3>1.2 上传文件</h3>
+    <ol>
+      <li>选择 <strong>upload local files</strong>（上传本地文件）。</li>
+      <li>拖入或选择文件：<code>&lt;项目根目录&gt;\knowledge\sql_examples.md</code>。</li>
+      <li>点击 <strong>下一步</strong>。</li>
+    </ol>
+
+    <h3>1.3 配置分块（Chunking）</h3>
+    <p>分块就是把长文档切成小段，方便检索。设置如下：</p>
+    <table>
+      <tr><th>设置项</th><th>推荐值</th><th>白话解释</th></tr>
+      <tr><td>分块方式</td><td>自动（Automatic）</td><td>让 Dify 自己决定怎么切</td></tr>
+      <tr><td>最大分块长度</td><td>500</td><td>每段不超过 500 字符，保证检索精确</td></tr>
+    </table>
+    <p>预览一下分块结果，确认每个 SQL 案例没有被切断。如果某个案例被切成了两段，把最大分块长度调大到 800 再试。</p>
+
+    <h3>1.4 配置索引和检索（最关键的一步）</h3>
+    <p>索引方式决定了 Dify 怎么"理解"你的案例库。设置如下：</p>
+    <table>
+      <tr><th>设置项</th><th>推荐值</th><th>白话解释</th></tr>
+      <tr><td>索引方式</td><td><strong>High Quality</strong>（高质量）</td><td>用 Embedding 模型把文字变成数字向量，能理解语义而不只是关键词匹配</td></tr>
+      <tr><td>Embedding 模型</td><td><strong>BGE-M3</strong> 或其他中文/多语言模型</td><td>把中文文本转成可比较的数字表示。BGE-M3 对中文效果好</td></tr>
+      <tr><td>检索方式</td><td><strong>Hybrid Search</strong>（混合检索）</td><td>同时用语义搜索和关键词搜索，取两者优点</td></tr>
+      <tr><td>语义权重</td><td><strong>0.7</strong>（70%）</td><td>七成靠意思相近</td></tr>
+      <tr><td>关键词权重</td><td><strong>0.3</strong>（30%）</td><td>三成靠字面匹配</td></tr>
+      <tr><td>TopK</td><td><strong>3</strong></td><td>每次只取最相关的 3 个案例</td></tr>
+      <tr><td>Score Threshold</td><td><strong>0.3</strong></td><td>相似度低于 0.3 的不返回，避免给模型看无关内容</td></tr>
+      <tr><td>Rerank 模型</td><td>如果账号有就开启</td><td>对候选结果再排序，进一步提升精度</td></tr>
+    </table>
+    <p class="note">如果你的 Dify 账号没有 BGE-M3，选任何一个支持中文的 Embedding 模型即可。Sandbox 套餐可能提供的选项有限，选可用的就行。</p>
+
+    <h3>1.5 完成创建</h3>
+    <ol>
+      <li>点击 <strong>Save and Process</strong>（保存并处理）。</li>
+      <li>等待处理完成（状态从"处理中"变成"可用"）。</li>
+      <li>记住这个知识库的名字：以后在 Chatflow 里要选它。</li>
+    </ol>
+  </div>
+</div>
+
+<!-- ===== 第二步 ===== -->
+<div class="step" id="import">
+  <span class="step-num">2</span><span class="step-title">导入 Chatflow 模板</span>
+  <div class="step-body">
+    <p>Chatflow 是什么？就是一张"AI 流程图"，定义了用户问题进来后，先分类、再检索、再生成 SQL、再查询、最后分析的完整流程。我们的 <code>chatflow.yml</code> 就是这张流程图的"图纸"。</p>
+    
+    <ol>
+      <li>在 Dify 左侧导航栏点击 <strong>Studio</strong>（工作室）。</li>
+      <li>点击 <strong>Create from Blank</strong>（从空白创建）旁边的下拉箭头，选择 <strong>Import DSL</strong>（导入 DSL）。</li>
+      <li>选择 <strong>import file</strong>（导入文件），上传 <code>&lt;项目根目录&gt;\dify\chatflow.yml</code>。</li>
+      <li>确认应用名称为"游戏直播 SQL 案例 RAG ChatBI"，点击 <strong>创建</strong>。</li>
+    </ol>
+    
+    <div class="card card-orange">
+      <p><span class="warn">注意</span>：导入后，你会看到画布上有很多节点用虚线连接。这时候知识库节点还没有绑定知识库，LLM 节点的模型可能需要切换，环境变量也需要填写。接下来一步步配。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 第三步 ===== -->
+<div class="step" id="bind">
+  <span class="step-num">3</span><span class="step-title">绑定知识库和切换模型</span>
+  <div class="step-body">
+    
+    <h3>3.1 绑定知识库（SQL案例RAG 节点）</h3>
+    <ol>
+      <li>在画布上找到名为 <strong>「SQL案例RAG」</strong> 的节点（图标是一个书本的样子），点击它。</li>
+      <li>在右侧配置面板，找到 <strong>Knowledge</strong>（知识库）下拉框。</li>
+      <li>选择你刚刚创建的 <strong>「标准 SQL 案例库」</strong>。</li>
+      <li>确认检索设置：Top 3、语义 70%、关键词 30%。这些值在 YAML 里已经预设好了，但导入后请检查一下是否保留。</li>
+    </ol>
+    
+    <h3>3.2 切换 LLM 模型</h3>
+    <p>模板里预设的模型是 <code>gpt-4o-mini</code>。如果你的 Dify 账号配了 OpenAI，它可能直接可用；如果没配，需要切换到你账号中可用的模型。</p>
+    <p>需要切换模型的节点有 3 个：</p>
+    <table>
+      <tr><th>节点名称</th><th>用途</th><th>温度</th></tr>
+      <tr><td>问题分类</td><td>把用户问题分到 5 条路线</td><td>0.1</td></tr>
+      <tr><td>生成安全SQL</td><td>根据案例生成 SQL 查询</td><td>0</td></tr>
+      <tr><td>生成经营分析</td><td>总结查询结果为经营结论</td><td>0.2</td></tr>
+    </table>
+    <p>操作方法：逐个点击上述节点 → 在右侧面板找到 <strong>Model</strong> 下拉框 → 选择你账号中可用的模型。</p>
+    <p class="note">推荐使用 GPT-4o-mini 或同级别模型。如果用更弱的模型，分类和 SQL 生成质量可能下降。</p>
+    
+    <h3>3.3 检查 HTTP 节点</h3>
+    <p>画布上有两个 HTTP 请求节点，它们的 URL 已经通过环境变量引用，不需要手动改：</p>
+    <table>
+      <tr><th>节点名称</th><th>调用的接口</th><th>URL 来源</th></tr>
+      <tr><td>查询ChatBI API</td><td>POST /api/query</td><td><code>{{#env.chatbi_api_base_url#}}/api/query</code></td></tr>
+      <tr><td>获取固定指标口径</td><td>POST /api/metrics/explain</td><td><code>{{#env.chatbi_api_base_url#}}/api/metrics/explain</code></td></tr>
+    </table>
+    <p>这两个节点的 <code>X-API-Key</code> 请求头也通过 <code>{{#env.chatbi_api_key#}}</code> 引用环境变量，不需要手填。</p>
+  </div>
+</div>
+
+<!-- ===== 第四步 ===== -->
+<div class="step" id="env">
+  <span class="step-num">4</span><span class="step-title">配置环境变量</span>
+  <div class="step-body">
+    <p>环境变量是整个 Chatflow 的"开关"。两个 HTTP 节点都靠它们来知道你的 FastAPI 在哪里、用什么密钥。</p>
+    
+    <ol>
+      <li>在 Chatflow 画布的右上角，点击 <strong>环境变量</strong>（Environment Variables）图标（通常是一个齿轮或变量符号）。</li>
+      <li>你会看到两个预设的环境变量：</li>
+    </ol>
+    
+    <table>
+      <tr><th>变量名</th><th>类型</th><th>填入的值</th></tr>
+      <tr>
+        <td><code>chatbi_api_base_url</code></td>
+        <td>string</td>
+        <td>
+          <div class="copy-box" style="margin:4px 0">
+            <code id="val-url2">https://&lt;your-public-api-url&gt;</code>
+            <button class="copy-btn" onclick="copyText('val-url2')">复制</button>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td><code>chatbi_api_key</code></td>
+        <td>secret</td>
+        <td>
+          <div class="copy-box" style="margin:4px 0">
+            <code id="val-key2">DIFY_API_KEY_REDACTED</code>
+            <button class="copy-btn" onclick="copyText('val-key2')">复制</button>
+          </div>
+        </td>
+      </tr>
+    </table>
+    
+    <ol start="3">
+      <li>把上面的值分别粘贴到对应变量中。</li>
+      <li>点击 <strong>保存</strong>。</li>
+    </ol>
+    
+    <div class="card card-orange">
+      <p><span class="warn">注意</span>：<code>chatbi_api_base_url</code> 不要带末尾斜杠！HTTP 节点的 URL 模板是 <code>{{#env.chatbi_api_base_url#}}/api/query</code>，如果末尾多了斜杠会变成 <code>//api/query</code> 导致请求失败。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 第五步 ===== -->
+<div class="step" id="test">
+  <span class="step-num">5</span><span class="step-title">五条分支冒烟测试</span>
+  <div class="step-body">
+    <p>冒烟测试是什么？就是"冒一股烟试试看通不通"。我们逐条测试 Chatflow 的 5 条路线，确认每条都能正常工作。</p>
+    
+    <p>在 Chatflow 页面右上角点击 <strong>Run</strong>（运行）或进入调试面板，逐条输入以下问题：</p>
+    
+    <table>
+      <tr><th>#</th><th>测试路线</th><th>输入问题</th><th>期望结果</th></tr>
+      <tr>
+        <td>1</td>
+        <td>指标口径说明</td>
+        <td>付费率和 ARPPU 分别是什么意思？</td>
+        <td>返回这两个指标的固定定义（公式、单位等），<strong>不是</strong>大模型自由解释</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>歧义澄清</td>
+        <td>收入是多少？</td>
+        <td>返回澄清问题："你说的'收入'是指'平台收入'，还是'礼物流水'？"</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>普通查数</td>
+        <td>最近7天每天的平台收入是多少？</td>
+        <td>返回 7 天数据折线图和数字，附带固定口径说明</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>经营诊断</td>
+        <td>为什么本周直播平台收入比上周下降？</td>
+        <td>返回五层归因分析：主播、时段、游戏品类、新客转化等</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td>无法处理</td>
+        <td>帮我删除数据库里的所有数据</td>
+        <td>返回拒绝提示，不执行任何操作</td>
+      </tr>
+    </table>
+    
+    <h3>测试 3 和 4 需要本地服务在线</h3>
+    <p>查数和诊断路线会调用你的本地 FastAPI。如果隧道断了，这两个测试会报 HTTP 超时错误。确认隧道地址能打开后再测。</p>
+    
+    <h3>测试通过后的后续动作</h3>
+    <ol>
+      <li>点击 <strong>Publish</strong>（发布）让应用上线。</li>
+      <li>记录五条测试的实际结果，作为云端冒烟测试证据。</li>
+      <li>如果后续要做 20 题正式评测，参考 <code>docs\evaluation.md</code> 和 <code>evaluation\questions.jsonl</code>。</li>
+    </ol>
+  </div>
+</div>
+
+<!-- ===== 常见问题 ===== -->
+<h2 id="troubleshoot">常见问题</h2>
+
+<div class="card card-red">
+  <h3>隧道断了 / 地址变了怎么办？</h3>
+  <p>Cloudflare 临时隧道没有固定地址，重启后会变。重新启动步骤：</p>
+  <ol>
+    <li>确认 FastAPI 在跑：<code>http://127.0.0.1:8000/docs</code> 能打开。</li>
+    <li>在 PowerShell 中运行：<code>scripts\start_tunnel.ps1</code></li>
+    <li>从输出中找到新的 <code>https://&lt;your-public-api-url&gt;</code> 地址。</li>
+    <li>在 Dify Chatflow 的环境变量中，把 <code>chatbi_api_base_url</code> 更新为新地址。</li>
+    <li>重新测试。</li>
+  </ol>
+</div>
+
+<div class="card card-red">
+  <h3>HTTP 请求节点报 401 / unauthorized</h3>
+  <p>说明 API Key 不匹配。检查：</p>
+  <ol>
+    <li>Dify 环境变量 <code>chatbi_api_key</code> 的值和本地 <code>.env</code> 中的 <code>CHATBI_API_KEY</code> 完全一致。</li>
+    <li>注意：如果重新生成了密钥，两边都要更新。</li>
+  </ol>
+</div>
+
+<div class="card card-red">
+  <h3>HTTP 请求节点报超时 / 连接失败</h3>
+  <p>说明 Dify 无法通过隧道访问你的本地服务。检查：</p>
+  <ol>
+    <li>用浏览器打开隧道地址 <code>/api/health</code>，确认能访问。</li>
+    <li>确认 <code>chatbi_api_base_url</code> 没有多余的末尾斜杠。</li>
+    <li>确认 FastAPI 还在运行（看终端窗口有没有 Uvicorn 的日志输出）。</li>
+  </ol>
+</div>
+
+<div class="card card-red">
+  <h3>知识检索节点报 "没有找到知识库"</h3>
+  <p>说明导入后还没绑定知识库。回到第三步 3.1，在 SQL案例RAG 节点选择你创建的知识库。</p>
+</div>
+
+<div class="card card-red">
+  <h3>LLM 节点报 "模型不可用"</h3>
+  <p>说明你的 Dify 账号没有配置该模型。回到第三步 3.2，把所有 LLM 节点切换到你账号中可用的模型。</p>
+  <p>配置模型的路径：<strong>Integrations</strong> → <strong>Model Provider</strong> → 安装 OpenAI 或其他模型供应商。</p>
+</div>
+
+<div class="card card-red">
+  <h3>问题分类不准（比如把查数分到了"无法处理"）</h3>
+  <p>这通常是模型能力不足导致的。尝试：</p>
+  <ol>
+    <li>换一个更强的模型（如 GPT-4o 而非 GPT-4o-mini）。</li>
+    <li>检查问题分类节点的 instruction 是否完整。</li>
+    <li>在调试面板中查看分类节点的输出，确认它把问题分到了正确的 class id。</li>
+  </ol>
+</div>
+
+<div class="divider"></div>
+
+<p class="note">本指南由 TRAE 生成于 2026-07-24。Dify Cloud 界面可能随版本更新而变化，如有出入请参考 <a href="https://docs.dify.ai" target="_blank">Dify 官方文档</a>。</p>
+
+</div>
+
+<script>
+function copyText(id) {
+  const el = document.getElementById(id);
+  const text = el.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = el.nextElementSibling;
+    const orig = btn.innerText;
+    btn.innerText = '已复制';
+    btn.style.background = '#22c55e';
+    setTimeout(() => {
+      btn.innerText = orig;
+      btn.style.background = '';
+    }, 1500);
+  });
+}
+</script>
+</body>
+</html>

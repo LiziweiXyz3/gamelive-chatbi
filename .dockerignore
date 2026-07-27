@@ -1,0 +1,12 @@
+.git
+.github
+.venv
+__pycache__
+.pytest_cache
+.ruff_cache
+*.pyc
+*.duckdb
+*.duckdb.wal
+charts
+htmlcov
+coverage.xml

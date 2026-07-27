@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+*.egg-info/
+*.py[cod]
+*.duckdb
+*.duckdb.wal
+.env
+charts/*.png
+coverage.xml
+htmlcov/
+logs/
+runtime/
+tools/
+.superpowers/
+
+# Local planning notes and IDE drafts are intentionally kept outside the published demo.
+docs/superpowers/
+.trae/documents/
+.worktrees/
